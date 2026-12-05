@@ -21,6 +21,60 @@ The relief (Copernicus GLO-30) sits under every map as shadows and soft highligh
 
 It runs the same on Windows, macOS and Linux: no OS-specific tools, no VM.
 
+## Interactive viewer
+
+Every run also writes **one self-contained HTML page** (`drought_<area>.html`) with every
+map of the run as a layer: switch between the valley and the region, switch maps, tap or
+click to read the values under the finger (NDVI change, the target year and the normal; rain as % of normal and in mm; temperature difference and mean), see each map's graph (box plots,
+lollipops or bars) in the side panel, change the opacity, and turn rivers,
+places and relief on and off. The legend, the summary line, the credits of the map shown,
+the locator map and links to the run's files are in the side panel.
+
+- **Self-contained and offline:** images and data are embedded; nothing is loaded from
+  the internet (no tiles, fonts or scripts), so it opens from a USB stick or GitHub Pages.
+- **Secure:** a Content-Security-Policy with hashes allows only the page's own script
+  and style; every text is set as plain text, never parsed as HTML.
+- **Desktop and phone:** drag to move, pinch or scroll to zoom; the panel moves under the
+  map on a phone; keyboard: arrows, + and -, 0 resets, Enter reads the centre.
+- **Size:** about 5 MB on the test data. Map images are WebP (`viewer.image_format: png`
+  for lossless, larger files); `viewer.max_px` and `viewer.value_px` set the detail.
+- Same viewer module and page as SDG13-HND-FLOOD, so the two series look and work alike.
+
+## Optional: the Tanaka map and the locator map
+
+Both are off unless their config blocks are there (see `config/new_blocks_0.5.0.yaml`);
+without them the series runs exactly as before.
+
+- **`tanaka`**: if you have run SDG11-TANAKA-STYLE for the same valley, its GeoPackage
+  (`tanaka_<area>.gpkg`, layers `bands` and `tanaka`) becomes the first layer of the viewer,
+  drawn with the Tanaka run's own colours and line widths, with tap-to-read height above sea.
+  Its origin (`name`, `url`, e.g. the Zenodo DOI) is required and recorded with the file's
+  SHA-256. The GeoPackage must be in the same UTM zone as the valley map (16N for Honduras).
+- **`locator`**: Honduras and its departments with the map frame, as an inset on the posters,
+  as `locator_<area>.png` and in the viewer. Needs a local boundary file (e.g. OCHA COD-AB
+  admin 1 from HDX) with its origin. Same module as SDG11-TANAKA-STYLE and the flood series.
+
+## The download cache
+
+Downloads are kept in `data/raw/` and reused. After every run, `data/raw/cache_manifest.csv`
+(utf-8-sig) records each cache file the run used: dataset, year, scene settings, size, when
+it was made, when it was last used and by which run. To look after the cache:
+
+```bash
+python scripts/cache.py list      # every cached file: in use / stale / partial / kept
+python scripts/cache.py clean     # moves stale and partial files to data/raw/_to_delete/
+python scripts/cache.py clean --yes   # deletes them instead
+```
+
+- **in use**: matches your current settings. **stale**: a satellite composite made with
+  other scene settings, or with the older names without settings; never read again with
+  this config. **partial**: an interrupted download. **kept**: relief, rain and
+  temperature windows, reused whenever the same area and months come up.
+- `clean` only touches stale and partial files; check `_to_delete/` and delete it yourself.
+- Don't run `clean` while a run is downloading (its `.part` file would be moved).
+- Status is judged against `config/config.yaml` (or `--config`): if you switch between
+  configs with different scene settings, a file stale for one may be in use for the other.
+
 ## Install
 
 ```bash
@@ -67,6 +121,7 @@ Every run writes to `output/<area_id>_<time>/`:
 | `temperature_<region>.tif` | `t2m_target_c`, `t2m_normal_c`, `t2m_diff_c` |
 | `ndvi_<area>_summary.csv` | median NDVI change on the valley floor and the whole area |
 | `rain_<area>_monthly.csv`, `temperature_<area>_monthly.csv` | valley-floor values per month |
+| `drought_<area>.html` | the interactive viewer (all maps as layers) |
 | `provenance.json` | script version, git commit, packages, full config and its hash, months used and missing, normal years, sources (scene IDs, file URLs, CDS dataset) |
 
 GeoTIFFs open directly in QGIS (band names are stored), CSVs are UTF-8 with BOM, and
@@ -201,6 +256,12 @@ scripts/drought_pipeline/
   legend.py               colour scale, scale bar, north star
   outputs.py              GeoTIFF and CSV writers
   provenance.py           provenance.json and run log
+  web.py                  interactive viewer (same module as the flood series)
+  tanaka_layer.py         optional Tanaka layer for the viewer, from a Tanaka GeoPackage
+  locator.py              optional locator map (same module as SDG11-TANAKA-STYLE)
+  cache.py                cache record and housekeeping (same module as the flood series)
+scripts/cache.py          list / clean the download cache
+  viewer_template.html    the viewer page
 tests/                    synthetic data and its config
 ```
 
@@ -213,6 +274,13 @@ tests/                    synthetic data and its config
   Contains modified Copernicus Climate Change Service information.
 - Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH
   2014-2018, provided under COPERNICUS by the European Union and ESA.
+
+## Cite
+
+See `CITATION.cff` (GitHub shows a "Cite this repository" button); every viewer page also
+carries its own "How to cite" line with the DOI. After the first Zenodo release, put the
+concept DOI ("Cite all versions") in `CITATION.cff` so the viewers and the citation point
+to every version.
 
 ## Licence
 

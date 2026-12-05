@@ -18,6 +18,7 @@ import numpy as np
 import rasterio
 from rasterio.enums import Resampling
 
+from .cache import touch
 from .config import resolve
 from .grid import to_grid
 from .sentinel2 import (REFLECTANCE_SCALE, boa_offset, clear_mask, gdal_env,
@@ -111,12 +112,16 @@ def season_composite(cfg, area, grid, year, months, refresh=False):
             f"{int(grid.cell_m)}m_{selection_tag(cfg['ndvi'])}")
     tif, scenes_csv = cache / f"{stem}.tif", cache / f"{stem}_scenes.csv"
     if tif.exists() and not refresh:
+        touch(tif)
+        touch(scenes_csv)
         rows = _read_scenes(scenes_csv)
         return (_read_composite(tif, grid, "nearest"), rows,
                 [f"cache:{tif.name}"] + [r["scene_id"] for r in rows])
     comp, rows = _download_composite(cfg, area, grid, year, months)
     _write_composite(comp, grid, tif)
     _write_scenes(rows, scenes_csv)
+    touch(tif)
+    touch(scenes_csv)
     return comp, rows, [r["scene_id"] for r in rows]
 
 

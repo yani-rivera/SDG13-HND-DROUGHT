@@ -16,6 +16,7 @@ import numpy as np
 import rasterio
 from rasterio.enums import Resampling
 
+from .cache import touch
 from .config import resolve
 from .grid import to_grid
 from .sentinel2 import (boa_offset, clear_mask, gdal_env, median_of_clear, read_on_grid,
@@ -56,6 +57,8 @@ def _year_composite(cfg, area, grid, year, months, refresh):
     ids_file = out.with_name(out.stem + "_scenes.txt")
     if out.exists() and not refresh:
         ids = ids_file.read_text(encoding="utf-8").split() if ids_file.exists() else []
+        touch(out)
+        touch(ids_file)
         return to_grid(out, grid, "nearest"), [f"cache:{out.name}"] + ids
     items = search(ncfg, area, year, months)
     if not items:
@@ -68,6 +71,8 @@ def _year_composite(cfg, area, grid, year, months, refresh):
     comp = median_of_clear(stack, axis=0)
     _write(comp, grid, out)
     ids_file.write_text("\n".join(it.id for it in items) + "\n", encoding="utf-8")
+    touch(out)
+    touch(ids_file)
     return comp, [it.id for it in items]
 
 
@@ -98,4 +103,7 @@ def ndvi_season(cfg, area, grid, target_year, months, refresh=False):
     if not normals:
         raise RuntimeError(f"no NDVI for the normal years {lo}-{hi}")
     normal = median_of_clear(np.stack(normals), axis=0)
-    return target, normal, {"normal_years_used": years_used, "sources": sources}
+    by_year = dict(zip(years_used, normals))
+    by_year[target_year] = target
+    return target, normal, {"normal_years_used": years_used, "sources": sources,
+                            "by_year": by_year}

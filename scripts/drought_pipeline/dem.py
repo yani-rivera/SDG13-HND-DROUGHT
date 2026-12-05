@@ -12,6 +12,7 @@ import rasterio.errors
 from rasterio.merge import merge
 
 from .config import resolve
+from .cache import touch
 from .grid import to_grid
 
 
@@ -66,6 +67,7 @@ def get_dem(cfg, area, grid, refresh=False):
         cache_dir = resolve(cfg, dcfg["cache_dir"])
         cache_dir.mkdir(parents=True, exist_ok=True)
         path, sources = _fetch_copernicus(dcfg, area, cache_dir, refresh)
+        touch(path)
     elif dcfg["source"] == "local":
         path = resolve(cfg, dcfg["local_path"])
         if not Path(path).exists():

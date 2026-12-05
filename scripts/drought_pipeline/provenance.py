@@ -11,8 +11,8 @@ from pathlib import Path
 
 from . import __version__
 
-PACKAGES = ["numpy", "scipy", "rasterio", "matplotlib", "PyYAML", "pystac-client",
-            "planetary-computer", "cdsapi", "xarray", "h5netcdf"]
+PACKAGES = ["numpy", "scipy", "rasterio", "matplotlib", "PyYAML", "shapely", "pyogrio",
+            "pystac-client", "planetary-computer", "cdsapi", "xarray", "h5netcdf"]
 
 
 def _git_commit(root):
@@ -42,6 +42,14 @@ def _rel(path, root):
         return Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
     except ValueError:
         return Path(path).name
+
+
+def file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def write_provenance(cfg, run_id, run_dir, areas, maps, outputs):

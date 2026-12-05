@@ -110,3 +110,21 @@ def load_places(cfg, area_id):
                 out.append({"name": row["name"], "lon": float(row["lon"]),
                             "lat": float(row["lat"])})
     return out
+
+
+def cache_folders(cfg):
+    """Cache folders of this pipeline, for the cache record (cache.py). `tag` = the settings
+    tag that current satellite composites carry; None for data that has no such settings."""
+    from .sentinel2 import selection_tag
+    tag = selection_tag(cfg["ndvi"])
+    out = [{"dataset": "relief", "dir": resolve(cfg, cfg["dem"]["cache_dir"]), "tag": None},
+           {"dataset": "ndvi", "dir": resolve(cfg, cfg["ndvi"]["cache_dir"]), "tag": tag},
+           {"dataset": "rain", "dir": resolve(cfg, cfg["rain"]["cache_dir"]), "tag": None},
+           {"dataset": "temperature", "dir": resolve(cfg, cfg["temperature"]["cache_dir"]), "tag": None}]
+    if cfg.get("imagery"):
+        out.append({"dataset": "image", "dir": resolve(cfg, cfg["imagery"]["cache_dir"]), "tag": tag})
+    return out
+
+
+def manifest_path(cfg):
+    return resolve(cfg, (cfg.get("cache") or {}).get("manifest", "data/raw/cache_manifest.csv"))

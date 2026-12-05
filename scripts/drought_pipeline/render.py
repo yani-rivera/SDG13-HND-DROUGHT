@@ -11,6 +11,7 @@ import numpy as np
 from matplotlib import patheffects
 from matplotlib.patches import Rectangle
 
+from . import signature
 from .legend import add_color_scale, add_footer_note, add_north_star, add_scale_bar, add_swatch_key
 
 HEADER_IN, FOOTER_IN = 1.3, 0.9
@@ -34,12 +35,13 @@ def _plain(text):
 
 
 def render_poster(grid, data, cmap, norm, hill, texts, rcfg, out_base, places=(),
-                  box=None, chart=None, key=None):
+                  box=None, chart=None, key=None, locator=None):
     """data: array on the grid, or an RGBA image (rows, cols, 4) with cmap=None.
     texts: {title, subtitle, scale_label, credits, fmt, note}.
     places: [(x, y, name)] in map units. box: (left, right, bottom, top) to outline.
     chart: callable(ax) -> heading, drawn in a band under the map, or None.
-    key: [(colour, label)] drawn in the footer instead of the colour scale (images)."""
+    key: [(colour, label)] drawn in the footer instead of the colour scale (images).
+    locator: {"bnd", "lc"} from locator.py: inset of the country with this map's frame."""
     left, right, bottom, top = grid.extent
     aspect = (top - bottom) / (right - left)
     fig_w = rcfg["figure_width_in"]
@@ -87,8 +89,12 @@ def render_poster(grid, data, cmap, norm, hill, texts, rcfg, out_base, places=()
                         fmt=texts.get("fmt", "{:,.0f}"))
     if texts.get("note") and not key:
         add_footer_note(fig, texts["note"], tc, fig_h, FOOTER_IN, wrap=int(4.0 * fig_w))
+    if locator is not None and locator["lc"]["show"]:
+        from .locator import add_inset
+        add_inset(ax, locator["bnd"], locator["lc"], grid.extent, None, tc, bg)
     add_scale_bar(ax, grid.extent, rcfg.get("scale_bar", {}), tc, bg)
     add_north_star(ax, rcfg.get("north_star", {}), tc, bg, bg)
+    signature.draw_corner(ax, tc, bg)
 
     if chart:
         cax = fig.add_axes([0.09, (FOOTER_IN + 0.42) / fig_h, 0.86, (graph_h - 0.72) / fig_h])
@@ -105,6 +111,7 @@ def render_poster(grid, data, cmap, norm, hill, texts, rcfg, out_base, places=()
     credits = "\n".join(textwrap.wrap(" ".join(texts["credits"].split()), int(9.5 * fig_w)))
     fig.text(0.02, 0.4 / fig_h, credits, ha="left", va="center", color=tc, fontsize=6.5,
              alpha=0.75)
+    signature.draw_footer(fig, tc, fig_h)
 
     written = []
     for fmt in rcfg["formats"]:

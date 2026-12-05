@@ -14,6 +14,7 @@ import numpy as np
 import rasterio
 from rasterio.transform import from_origin
 
+from .cache import touch
 from .config import resolve
 from .monthly import bbox_tag, month_path, year_months
 
@@ -111,6 +112,8 @@ def temperature_paths(cfg, region, years, months, refresh=False):
                 part.unlink(missing_ok=True)
         _split_to_months(nc, cache, tag)
     paths = {ym: (p if p.exists() else None) for ym, p in have.items()}
+    for p in paths.values():
+        touch(p)
     missing = [ym for ym, p in paths.items() if p is None]
     if missing:
         print(f"      temperature: not available yet: "

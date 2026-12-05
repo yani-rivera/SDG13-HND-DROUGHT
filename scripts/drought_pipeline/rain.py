@@ -9,6 +9,7 @@ import rasterio
 import rasterio.errors
 from rasterio.windows import from_bounds
 
+from .cache import touch
 from .config import resolve
 from .monthly import bbox_tag, month_path, year_months
 
@@ -76,6 +77,7 @@ def rain_paths(cfg, region, years, months, refresh=False):
                 paths[ym] = None
                 continue
         paths[ym] = out
+        touch(out)
         sources.append(url.replace("/vsicurl/", ""))
     if missing:
         print(f"      rain: not available (not published yet or no connection): "

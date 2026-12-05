@@ -3,6 +3,8 @@ scipy>=1.11
 rasterio>=1.3
 matplotlib>=3.8
 PyYAML>=6.0
+shapely>=2.0           # locator, Tanaka layer
+pyogrio>=0.7           # reading GeoPackages
 # NDVI from Microsoft Planetary Computer (pure Python)
 pystac-client>=0.7
 planetary-computer>=1.0

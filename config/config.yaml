@@ -87,6 +87,7 @@ imagery:
       - {color: "#9fb3ba", label: "Grey to cyan: bare ground, roads, towns"}
       - {color: "#1b2a49", label: "Dark blue to black: water"}
 
+
 render:
   background: "#2b3a42"
   title_color: "#f4f1e8"
@@ -107,6 +108,94 @@ render:
   temperature:
     colormap: RdBu_r          # red = hotter, blue = cooler
     limit_c: 2.0              # colour scale from -limit to +limit °C
+  signature:
+    logo: assets/logo_mono.png
+    logo_tint: auto
+    logo_height_in: 0.3
+
+# New config blocks in SDG13-HND-DROUGHT 0.5.0.
+# Copy the blocks you want into your own config/config.yaml (anywhere at the top level,
+# e.g. just above `render:`). Your existing settings stay as they are.
+# New config blocks in SDG13-HND-DROUGHT 0.5.0.
+# Copy the blocks you want into your own config/config.yaml (anywhere at the top level,
+# e.g. just above `render:`). Your existing settings stay as they are.
+
+
+
+locator:
+  # OPTIONAL (off without this block). Context map: Honduras and its departments, the department(s) under the map filled,
+  # the map frame marked. An inset on the posters plus locator_<area>.png, and in the viewer.
+  # Needs a local boundary file, e.g. OCHA COD-AB Honduras admin level 1 (HDX).
+  show: true                # inset on the posters
+  corner: top-left          # top-left | top-right | bottom-left | bottom-right
+  size: 0.24
+  standalone: true          # also write locator_<area>.<render.formats>
+  highlight: overlap        # overlap | auto | none | a name | [names]; names match exactly
+  overlap_min_share: 0.10
+  label_highlight: true
+  places: []
+  boundaries:
+    path: data/local/hnd_adm1.gpkg       # where you saved it
+    layer:                               # the admin-1 layer name, if the file has several
+    name_field: ADM1_ES
+    origin:
+      name: OCHA COD-AB Honduras, administrative level 1
+      url: https://github.com/wmgeolab/geoBoundaries/raw/9469f09/releaseData/gbOpen/HND/ADM1/geoBoundaries-HND-ADM1.geojson
+      obtained: 2026-12-05
+      license: CC BY-IGO 
+      credit: "Boundaries: OCHA COD-AB"
+
+
+# New config blocks in SDG13-HND-DROUGHT 0.5.0.
+# Copy the blocks you want into your own config/config.yaml (anywhere at the top level,
+# e.g. just above `render:`). Your existing settings stay as they are.
+
+viewer:
+  # One self-contained interactive HTML per run (drought_<area>.html). (New in 0.4.0.)
+  make: true
+  max_px: 1600              # longest side of each map image in the viewer
+  value_px: 450             # detail of the tap-to-read grids
+  image_format: webp        # webp (small, lossy) | png (lossless, larger)
+  webp_quality: 85
+
+tanaka:
+  # OPTIONAL. The Tanaka map of the valley as the first layer of the viewer, read from the
+  # GeoPackage of an SDG11-TANAKA-STYLE run for the same area (layers bands and tanaka;
+  # UTM 16N). Without this block, or with show: false, the drought series runs as before.
+  show: false               # true once you have the Tanaka GeoPackage
+  path: data/local/tanaka/tanaka_OTO.gpkg
+  width_scale: 1.0          # thicker (>1) or thinner (<1) contour lines than the poster
+  origin:                   # REQUIRED: where the GeoPackage comes from
+    name:                   # e.g. SDG11-TANAKA-STYLE 1.3.0, Valle de Otoro
+    url:                    # e.g. https://doi.org/10.5281/zenodo.24844492
+    credit:                 # e.g. "Terrain: Valle de Otoro in Light and Shadow (Rivera 2026)"
+
+
+cache:
+  # The record of downloaded files (written after every run); see python scripts/cache.py
+  manifest: data/raw/cache_manifest.csv
+
+# New in 0.8.0: a signature on every poster and in the viewer. Put these lines INSIDE your
+# existing render: block (indented under it), not as a new top-level block.
+#
+# render:
+#   signature:
+#     text:                 # empty: "Map: <author> · ORCID <id>" from CITATION.cff
+#     footer: true
+#     corner: bottom-right  # bottom-right | bottom-left | top-right | top-left | none
+#     opacity: 0.6
+#     size_pt: 7
+#     logo:                 # optional PNG, e.g. data/local/logo.png
+#     logo_height_in: 0.3
+#     viewer: true
+
+report:
+  # One PDF per run, report_<area>.pdf: what the run found, what was made, where every input
+  # came from, the settings, how to reproduce it, credits, how to cite, then the posters.
+  make: true
+  include_posters: true       # every poster as a full page after the text
+  map_license: CC BY 4.0      # licence of the maps and data this run makes
+  author:                     # empty: from CITATION.cff
 
 output:
   dir: output
