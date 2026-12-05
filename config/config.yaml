@@ -1,0 +1,113 @@
+# Drought series configuration: NDVI, rain and temperature of a target year vs the normal,
+# plus a satellite view of the valley.
+# Place names, boxes, valley-floor heights and labelled places live in catalogs/, not here.
+
+area_id: OTO                  # the valley: NDVI map, valley-floor statistics
+region_id: OTO_REGION         # the wider area for rain and temperature (coarse data)
+areas_catalog: catalogs/areas.csv
+places_catalog: catalogs/places.csv
+
+period:
+  target_year: 2026
+  months: [5, 6, 7, 8, 9, 10]  # primera and postrera; months not published yet are skipped
+
+maps: [ndvi, rain, temperature, image]  # which maps to make (--only overrides)
+
+dem:
+  # Relief for the hillshade under every map and for the valley-floor mask.
+  source: copernicus          # copernicus | local
+  local_path: data/raw/dem.tif
+  copernicus_url_template: "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_{lat}_00_{lon}_00_DEM/Copernicus_DSM_COG_10_{lat}_00_{lon}_00_DEM.tif"
+  cache_dir: data/raw/dem
+  region_resolution_m: 250    # grid of the rain and temperature maps
+  credit: "Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA."
+
+ndvi:
+  source: planetary_computer  # planetary_computer | local (ndvi_<year>.tif in local_dir)
+  stac_url: https://planetarycomputer.microsoft.com/api/stac/v1
+  collection: sentinel-2-l2a
+  normal_years: [2019, 2025]  # Sentinel-2 L2A years used as the normal
+  max_cloud_pct: 60           # scene-level cloud filter; clouds are also masked per pixel
+  max_items_per_year: 12      # least cloudy scenes first; caps the download (per tile, see below)
+  scenes_per_tile: true       # pick max_items_per_year from EACH Sentinel-2 tile, so a valley
+                              #   on a tile edge gets as many scenes on both sides
+  cloud_buffer_m: 60          # widen clouds and shadows by this much (cloud edges, shadow rims)
+  mask_unclassified: true     # also mask SCL "unclassified", often thin cloud in the rainy season
+                              # these settings are part of the cache file names, so changing
+                              # them downloads again instead of mixing old and new composites
+  resolution_m: 30            # grid of the NDVI map (10 = full Sentinel-2 detail, slower)
+  cache_dir: data/raw/ndvi
+  local_dir: data/local/ndvi
+  credit: "Vegetation: Copernicus Sentinel-2 L2A (ESA), via Microsoft Planetary Computer."
+
+rain:
+  source: chirps              # chirps | local (rain_<year>_<MM>.tif in mm, in local_dir)
+  url_template: "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/global/tifs/chirps-v3.0.{year}.{month:02d}.tif"
+  normal_years: [1991, 2020]
+  resampling: bilinear        # bilinear = smooth; nearest = show the ~5 km cells as they are
+  cache_dir: data/raw/chirps
+  local_dir: data/local/rain
+  credit: "Rain: CHIRPS v3, Climate Hazards Center, UC Santa Barbara."
+
+temperature:
+  source: era5_land           # era5_land | local (temp_<year>_<MM>.tif in °C, in local_dir)
+  dataset: reanalysis-era5-land-monthly-means
+  variable: 2m_temperature
+  normal_years: [1991, 2020]
+  resampling: bilinear        # bilinear = smooth; nearest = show the ~9 km cells as they are
+  cache_dir: data/raw/era5land
+  local_dir: data/local/temperature
+  credit: "Temperature: ERA5-Land monthly means, Copernicus Climate Change Service (C3S)."
+
+imagery:
+  # Satellite view of the valley (map "image"): a cloud-free median of the target-year
+  # season. It uses the SAME Sentinel-2 scenes as the NDVI map: stac_url, collection,
+  # max_cloud_pct and max_items_per_year come from the ndvi: section above.
+  source: planetary_computer               # planetary_computer | local (image_<year>.tif in local_dir:
+                              #   4 bands red, green, blue, nir; reflectance 0-1 or 0-10000)
+  resolution_m: 20            # 10 = full detail (4x the memory and time), 30 = like the NDVI
+  cache_dir: data/raw/imagery
+  local_dir: data/local/imagery
+  credit: "Imagery: contains modified Copernicus Sentinel-2 data (ESA), L2A via Microsoft Planetary Computer."
+  true_color:                 # the main poster: the valley as the eye would see it
+    label: Satellite view
+    stretch_percentiles: [2, 98]   # brightness range; widen (e.g. [1, 99.5]) if it looks harsh
+    gamma: 1.3                # above 1 lifts the shadows a little
+    per_band: false           # false keeps natural colour balance
+  false_color:                # the small companion: near-infrared, red, green
+    label: False colour
+    figure_width_in: 6        # narrower than the other posters
+    stretch_percentiles: [2, 98]
+    gamma: 1.0
+    per_band: true            # each band stretched on its own, the usual for false colour
+    key_heading: Reading the colours
+    key:
+      - {color: "#d7263d", label: "Bright red: dense, healthy vegetation"}
+      - {color: "#b98b82", label: "Pink to brown: sparse or dry vegetation"}
+      - {color: "#9fb3ba", label: "Grey to cyan: bare ground, roads, towns"}
+      - {color: "#1b2a49", label: "Dark blue to black: water"}
+
+render:
+  background: "#2b3a42"
+  title_color: "#f4f1e8"
+  light_azimuth_deg: 315      # hillshade light, as in the Tanaka maps
+  light_altitude_deg: 45
+  hillshade_alpha: 0.6        # relief strength: shadows and soft highlights (0 = none)
+  interpolation: bilinear
+  figure_width_in: 10
+  graph_height_in: 1.8
+  dpi: 300
+  formats: [png]
+  ndvi:
+    colormap: BrBG            # brown = less green than normal, green = greener
+    limit: 0.3                # colour scale from -limit to +limit
+  rain:
+    colormap: BrBG            # brown = drier, green = wetter
+    limit_pct: 50             # colour scale from 100-limit to 100+limit % of normal
+  temperature:
+    colormap: RdBu_r          # red = hotter, blue = cooler
+    limit_c: 2.0              # colour scale from -limit to +limit °C
+
+output:
+  dir: output
+  run_log: output/run_log.csv
